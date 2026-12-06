@@ -1,0 +1,58 @@
+name: Build Native Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Organize src folders
+        run: |
+          rm -f src/temp* 2>/dev/null || true
+          mkdir -p src/components src/utils
+          mv -f App.tsx index.css main.tsx types.ts src/ 2>/dev/null || true
+          mv -f AIBubbleMenu.tsx AIReviewDrawer.tsx AISettingsModal.tsx DocumentCanvas.tsx EditorToolbar.tsx PresentationModal.tsx Sidebar.tsx TemplatesModal.tsx TopHeader.tsx src/components/ 2>/dev/null || true
+          mv -f exportUtils.ts src/utils/ 2>/dev/null || true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies & Capacitor
+        run: |
+          npm install --legacy-peer-deps
+          npm install --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Build Web App
+        run: npx vite build
+
+      - name: Add Android Platform & Sync
+        run: |
+          npx cap add android
+          npx cap sync
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DocuFlow-Native-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
