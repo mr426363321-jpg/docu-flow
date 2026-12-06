@@ -1,0 +1,1 @@
+export interface Document { id:string; title:string; content:string; updatedAt:number; direction:'ltr'|'rtl'; } export type AIAction='improve'|'proofread'|'professional'|'shorten'|'translate';
